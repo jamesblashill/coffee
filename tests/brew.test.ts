@@ -64,3 +64,16 @@ describe('coffeeStats', () => {
     expect(st.last?.id).toBe('s4');
   });
 });
+
+describe('weights', () => {
+  it('shows one decimal at least', async () => {
+    const { grams, parseNum } = await import('../src/brew');
+    expect(grams(18)).toBe('18.0');
+    expect(grams(36.5)).toBe('36.5');
+    expect(grams(36.45)).toBe('36.45');
+    expect(grams(undefined)).toBe('–');
+    expect(parseNum('36,5')).toBe(36.5);
+    expect(parseNum('18.')).toBe(18);
+    expect(parseNum('')).toBeUndefined();
+  });
+});

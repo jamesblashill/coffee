@@ -1,57 +1,42 @@
-import type { ComponentChildren } from 'preact';
 import { ROASTS, type Coffee, type Roast, type Shot } from './db';
-import { ROAST_LABEL, fmtDate, fmtTime, num, ratio, round } from './brew';
+import { ROAST_LABEL, fmtDate, fmtTime, grams, num, ratio } from './brew';
 
-export function Stepper({
+/**
+ * Plain numeric entry with the decimal keypad. Keeps the raw text so "18." or "36,5" can be typed;
+ * the caller parses it with parseNum when saving.
+ */
+export function NumField({
   id,
   label,
   unit,
   value,
-  step,
-  places = 2,
+  placeholder = '–',
   onChange,
-  children,
 }: {
   id: string;
   label: string;
   unit?: string;
-  value: number | undefined;
-  step: number;
-  places?: number;
-  onChange: (v: number | undefined) => void;
-  children?: ComponentChildren;
+  value: string;
+  placeholder?: string;
+  onChange: (v: string) => void;
 }) {
-  const bump = (dir: 1 | -1) => onChange(Math.max(0, round((value ?? 0) + dir * step, places)));
   return (
     <div class="gauge">
       <label for={id}>{label}</label>
-      <div class="gauge-row">
-        <button type="button" class="bump" aria-label={`Less ${label.toLowerCase()}`} onClick={() => bump(-1)}>
-          −
-        </button>
-        <div class="readout">
-          <input
-            id={id}
-            type="number"
-            inputMode="decimal"
-            step="any"
-            min="0"
-            placeholder="–"
-            value={value ?? ''}
-            onFocus={(e) => (e.currentTarget as HTMLInputElement).select()}
-            onInput={(e) => {
-              const s = (e.currentTarget as HTMLInputElement).value;
-              const n = parseFloat(s);
-              onChange(s === '' || !Number.isFinite(n) ? undefined : n);
-            }}
-          />
-          {unit && <span class="unit">{unit}</span>}
-        </div>
-        <button type="button" class="bump" aria-label={`More ${label.toLowerCase()}`} onClick={() => bump(1)}>
-          +
-        </button>
+      <div class="readout">
+        <input
+          id={id}
+          type="text"
+          inputMode="decimal"
+          autoComplete="off"
+          enterKeyHint="next"
+          placeholder={placeholder}
+          value={value}
+          onFocus={(e) => (e.currentTarget as HTMLInputElement).select()}
+          onInput={(e) => onChange((e.currentTarget as HTMLInputElement).value.replace(/[^\d.,]/g, ''))}
+        />
+        {unit && <span class="unit">{unit}</span>}
       </div>
-      {children}
     </div>
   );
 }
@@ -128,7 +113,7 @@ export function RoastTag({ roast }: { roast?: Roast }) {
 /** "18 → 36g · 1:2.0 · 28s · #12" */
 export function Recipe({ shot }: { shot: Shot }) {
   const parts: string[] = [];
-  if (shot.dose !== undefined || shot.yield !== undefined) parts.push(`${num(shot.dose, 1)} → ${num(shot.yield, 1)}g`);
+  if (shot.dose !== undefined || shot.yield !== undefined) parts.push(`${grams(shot.dose)} → ${grams(shot.yield)}g`);
   const r = ratio(shot.dose, shot.yield);
   if (r) parts.push(r);
   if (shot.time !== undefined) parts.push(`${num(shot.time, 1)}s`);

@@ -1,62 +1,22 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import type { Shot } from './db';
 import { uid } from './db';
-import { defaultCoffee, fmtDate, prefill, ratio, round, toLocalInput, type Recipe as RecipeT } from './brew';
+import { defaultCoffee, fmtDate, grams, num, parseNum, prefill, ratio, toLocalInput, type Recipe as RecipeT } from './brew';
 import { deleteShot, saveShot, useStore } from './store';
 import { navigate } from './router';
-import { Recipe, Stars, StarsInline, Stepper } from './ui';
+import { NumField, Recipe, Stars, StarsInline } from './ui';
 
-/** Stopwatch for the shot. Tap to start when the pump starts, tap again to stop. */
-function ShotTimer({ onStop }: { onStop: (seconds: number) => void }) {
-  const [start, setStart] = useState<number | null>(null);
-  const [, tick] = useState(0);
-  const raf = useRef(0);
+type Fields = { dose: string; grind: string; yield: string; time: string };
 
-  useEffect(() => {
-    if (start === null) return;
-    const loop = () => {
-      tick((n) => n + 1);
-      raf.current = requestAnimationFrame(loop);
-    };
-    raf.current = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf.current);
-  }, [start]);
-
-  const elapsed = start === null ? 0 : (performance.now() - start) / 1000;
-
-  const toggle = () => {
-    if (start === null) {
-      setStart(performance.now());
-      navigator.vibrate?.(30);
-    } else {
-      onStop(round(elapsed, 1));
-      setStart(null);
-      navigator.vibrate?.([20, 40, 20]);
-    }
-  };
-
-  return (
-    <button type="button" class={start === null ? 'timer' : 'timer running'} onClick={toggle}>
-      {start === null ? (
-        <>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="13" r="8" />
-            <path d="M12 9v4l2.5 2M10 2h4" />
-          </svg>
-          Start timer
-        </>
-      ) : (
-        <>
-          <span class="live">{elapsed.toFixed(1)}s</span>
-          Tap to stop
-        </>
-      )}
-    </button>
-  );
+/** Numbers as they should appear in the inputs: weights with a decimal ("18.0"). */
+function toFields(r: RecipeT): Fields {
+  const n = (v?: number) => (v === undefined ? '' : num(v));
+  const g = (v?: number) => (v === undefined ? '' : grams(v));
+  return { dose: g(r.dose), grind: n(r.grind), yield: g(r.yield), time: n(r.time) };
 }
 
 export function ShotForm({ editId, fromShotId, coffeeId: presetCoffee }: { editId?: string; fromShotId?: string; coffeeId?: string }) {
-  const { coffees, shots, settings } = useStore();
+  const { coffees, shots } = useStore();
   const existing = editId ? shots.find((s) => s.id === editId) : undefined;
   const template = fromShotId ? shots.find((s) => s.id === fromShotId) : undefined;
   const active = coffees.filter((c) => !c.archived || c.id === existing?.coffeeId || c.id === template?.coffeeId);
@@ -69,7 +29,7 @@ export function ShotForm({ editId, fromShotId, coffeeId: presetCoffee }: { editI
   };
 
   const [coffeeId, setCoffeeId] = useState<string | undefined>(initialCoffee);
-  const [recipe, setRecipe] = useState<RecipeT>(initialRecipe);
+  const [fields, setFields] = useState<Fields>(() => toFields(initialRecipe()));
   const [rating, setRating] = useState<number | undefined>(existing?.rating);
   const [notes, setNotes] = useState(existing?.notes ?? '');
   const [at, setAt] = useState<number | null>(existing?.at ?? null);
@@ -103,10 +63,16 @@ export function ShotForm({ editId, fromShotId, coffeeId: presetCoffee }: { editI
   const pick = (id: string) => {
     setCoffeeId(id);
     // New shots follow the chosen coffee's last recipe. Edits keep what was recorded.
-    if (!existing) setRecipe(prefill(shots, id).recipe);
+    if (!existing) setFields(toFields(prefill(shots, id).recipe));
   };
 
-  const field = (k: keyof RecipeT) => (v: number | undefined) => setRecipe((r) => ({ ...r, [k]: v }));
+  const field = (k: keyof Fields) => (v: string) => setFields((f) => ({ ...f, [k]: v }));
+  const recipe: RecipeT = {
+    dose: parseNum(fields.dose),
+    grind: parseNum(fields.grind),
+    yield: parseNum(fields.yield),
+    time: parseNum(fields.time),
+  };
 
   const submit = async (e: Event) => {
     e.preventDefault();
@@ -175,12 +141,10 @@ export function ShotForm({ editId, fromShotId, coffeeId: presetCoffee }: { editI
       </section>
 
       <section class="gauges">
-        <Stepper id="dose" label="Dose" unit="g" value={recipe.dose} step={0.1} places={2} onChange={field('dose')} />
-        <Stepper id="grind" label="Grind" value={recipe.grind} step={settings.grindStep} places={2} onChange={field('grind')} />
-        <Stepper id="yield" label="Yield" unit="g" value={recipe.yield} step={0.5} places={2} onChange={field('yield')} />
-        <Stepper id="time" label="Time" unit="s" value={recipe.time} step={1} places={1} onChange={field('time')}>
-          <ShotTimer onStop={field('time')} />
-        </Stepper>
+        <NumField id="dose" label="Dose" unit="g" value={fields.dose} placeholder="0.0" onChange={field('dose')} />
+        <NumField id="yield" label="Yield" unit="g" value={fields.yield} placeholder="0.0" onChange={field('yield')} />
+        <NumField id="grind" label="Grind" value={fields.grind} onChange={field('grind')} />
+        <NumField id="time" label="Time" unit="s" value={fields.time} onChange={field('time')} />
       </section>
       <div class="ratio-bar" aria-live="polite">
         <span>Ratio</span>

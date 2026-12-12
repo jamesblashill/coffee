@@ -6,8 +6,6 @@ export type Theme = 'system' | 'light' | 'dark';
 
 export interface Settings {
   theme: Theme;
-  /** How much the grind +/- buttons move the setting. */
-  grindStep: number;
 }
 
 export interface State {
@@ -19,7 +17,7 @@ export interface State {
   settings: Settings;
 }
 
-const defaultSettings = (): Settings => ({ theme: 'system', grindStep: 1 });
+const defaultSettings = (): Settings => ({ theme: 'system' });
 
 let state: State = { ready: false, coffees: [], shots: [], settings: defaultSettings() };
 const listeners = new Set<() => void>();

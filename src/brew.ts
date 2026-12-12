@@ -21,6 +21,19 @@ export function num(n: number | undefined, places = 2): string {
   return String(round(n, places));
 }
 
+/** Weights always show one decimal at least: "18.0", "36.45". */
+export function grams(n: number | undefined): string {
+  if (n === undefined || !Number.isFinite(n)) return '–';
+  const r = round(n, 2);
+  return r.toFixed(Number.isInteger(r * 10) ? 1 : 2);
+}
+
+/** Parses typed input ("36,5", "18.", "") to a number, or undefined when blank or invalid. */
+export function parseNum(s: string): number | undefined {
+  const n = parseFloat(s.trim().replace(',', '.'));
+  return Number.isFinite(n) && n >= 0 ? n : undefined;
+}
+
 /** Brew ratio as "1:2.0", or "" when either side is missing. */
 export function ratio(dose?: number, out?: number): string {
   if (!dose || !out) return '';

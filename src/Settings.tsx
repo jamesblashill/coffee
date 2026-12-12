@@ -1,8 +1,6 @@
 import type { Coffee, Shot } from './db';
 import { importData, updateSettings, useStore, type Theme } from './store';
 
-const GRIND_STEPS = [1, 0.5, 0.25, 0.1];
-
 function isStandalone() {
   return matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true;
 }
@@ -43,26 +41,6 @@ export function Settings() {
 
   return (
     <div class="settings">
-      <section class="panel">
-        <div class="panel-label">
-          <span>Grinder</span>
-        </div>
-        <p class="hint">How far the grind − / + buttons move the setting.</p>
-        <div class="seg" role="radiogroup" aria-label="Grind step">
-          {GRIND_STEPS.map((s) => (
-            <button
-              type="button"
-              role="radio"
-              aria-checked={settings.grindStep === s}
-              class={settings.grindStep === s ? 'on' : ''}
-              onClick={() => updateSettings({ grindStep: s })}
-            >
-              {s}
-            </button>
-          ))}
-        </div>
-      </section>
-
       <section class="panel">
         <div class="panel-label">
           <span>Appearance</span>
