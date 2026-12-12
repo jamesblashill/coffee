@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "coffee",
+  // Static assets only: no Worker script, no secrets. Everything lives on the device.
+  // Build the app before every deploy, so `npx wrangler deploy` works even with no separate build step.
+  "build": { "command": "npm run build" },
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  },
+  "routes": [{ "pattern": "coffee.blashill.com", "custom_domain": true }],
+  "observability": { "enabled": true }
+}
